@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus & Learn Day Planner</title>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        // Lucide React Icons as inline SVG components
+        const Plus = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+        );
+
+        const Trash2 = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+        );
+
+        const Check = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        );
+
+        const X = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        );
+
+        const Moon = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+        );
+
+        const Sun = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+        );
+
+        const Target = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <circle cx="12" cy="12" r="6"></circle>
+                <circle cx="12" cy="12" r="2"></circle>
+            </svg>
+        );
+
+        const Calendar = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+        );
+
+        const TrendingUp = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+        );
+
+        const DayPlanner = () => {
+            const [darkMode, setDarkMode] = useState(false);
+            const [activeView, setActiveView] = useState('planner');
+            const [learningPaths, setLearningPaths] = useState([]);
+            const [dailyTasks, setDailyTasks] = useState([]);
+            const [showBreakNotification, setShowBreakNotification] = useState(false);
+            const [lastBreakCheck, setLastBreakCheck] = useState(Date.now());
+            
+            const [newPath, setNewPath] = useState({ name: '', sessions: [] });
+            const [newSession, setNewSession] = useState('');
+            const [showPathForm, setShowPathForm] = useState(false);
+            
+            const [newTask, setNewTask] = useState({
+                title: '',
+                startTime: '',
+                endTime: '',
+                priority: 'medium',
+                type: 'task',
+                pathId: null
+            });
+            const [showTaskForm, setShowTaskForm] = useState(false);
+
+            // Load data from localStorage
+            useEffect(() => {
+                const savedPaths = localStorage.getItem('learning-paths');
+                const savedTasks = localStorage.getItem('daily-tasks');
+                const savedTheme = localStorage.getItem('dark-mode');
+                
+                if (savedPaths) setLearningPaths(JSON.parse(savedPaths));
+                if (savedTasks) setDailyTasks(JSON.parse(savedTasks));
+                if (savedTheme) setDarkMode(JSON.parse(savedTheme));
+            }, []);
+
+            // Save data to localStorage
+            useEffect(() => {
+                if (learningPaths.length > 0) {
+                    localStorage.setItem('learning-paths', JSON.stringify(learningPaths));
+                }
+            }, [learningPaths]);
+
+            useEffect(() => {
+                if (dailyTasks.length > 0) {
+                    localStorage.setItem('daily-tasks', JSON.stringify(dailyTasks));
+                }
+            }, [dailyTasks]);
+
+            useEffect(() => {
+                localStorage.setItem('dark-mode', JSON.stringify(darkMode));
+            }, [darkMode]);
+
+            // Break suggestion logic
+            useEffect(() => {
+                const checkBreaks = setInterval(() => {
+                    const now = Date.now();
+                    const twoHours = 2 * 60 * 60 * 1000;
+                    
+                    if (now - lastBreakCheck > twoHours) {
+                        const incompleteTasks = dailyTasks.filter(t => !t.completed);
+                        if (incompleteTasks.length > 0) {
+                            setShowBreakNotification(true);
+                        }
+                    }
+                }, 30 * 60 * 1000);
+
+                return () => clearInterval(checkBreaks);
+            }, [lastBreakCheck, dailyTasks]);
+
+            const addLearningPath = () => {
+                if (newPath.name.trim()) {
+                    const path = {
+                        id: Date.now(),
+                        name: newPath.name,
+                        sessions: newPath.sessions,
+                        currentSession: 0,
+                        completedSessions: [],
+                        streak: 0,
+                        lastStudied: null
+                    };
+                    setLearningPaths([...learningPaths, path]);
+                    setNewPath({ name: '', sessions: [] });
+                    setShowPathForm(false);
+                }
+            };
+
+            const addSessionToNewPath = () => {
+                if (newSession.trim()) {
+                    setNewPath({
+                        ...newPath,
+                        sessions: [...newPath.sessions, newSession]
+                    });
+                    setNewSession('');
+                }
+            };
+
+            const addTask = () => {
+                if (newTask.title.trim() && newTask.startTime && newTask.endTime) {
+                    const task = {
+                        id: Date.now(),
+                        ...newTask,
+                        completed: false,
+                        date: new Date().toDateString()
+                    };
+                    setDailyTasks([...dailyTasks, task]);
+                    setNewTask({
+                        title: '',
+                        startTime: '',
+                        endTime: '',
+                        priority: 'medium',
+                        type: 'task',
+                        pathId: null
+                    });
+                    setShowTaskForm(false);
+                }
+            };
+
+            const toggleTaskComplete = (taskId) => {
+                setDailyTasks(dailyTasks.map(task => {
+                    if (task.id === taskId) {
+                        const updated = { ...task, completed: !task.completed };
+                        
+                        if (updated.type === 'learning' && updated.completed && updated.pathId) {
+                            updateLearningProgress(updated.pathId);
+                        }
+                        
+                        return updated;
+                    }
+                    return task;
+                }));
+            };
+
+            const updateLearningProgress = (pathId) => {
+                setLearningPaths(learningPaths.map(path => {
+                    if (path.id === pathId) {
+                        const today = new Date().toDateString();
+                        const lastStudied = path.lastStudied ? new Date(path.lastStudied).toDateString() : null;
+                        const yesterday = new Date(Date.now() - 86400000).toDateString();
+                        
+                        let newStreak = path.streak;
+                        if (lastStudied === yesterday) {
+                            newStreak += 1;
+                        } else if (lastStudied !== today) {
+                            newStreak = 1;
+                        }
+                        
+                        return {
+                            ...path,
+                            currentSession: path.currentSession + 1,
+                            completedSessions: [...path.completedSessions, path.currentSession],
+                            streak: newStreak,
+                            lastStudied: new Date().toISOString()
+                        };
+                    }
+                    return path;
+                }));
+            };
+
+            const deleteTask = (taskId) => {
+                setDailyTasks(dailyTasks.filter(task => task.id !== taskId));
+            };
+
+            const deletePath = (pathId) => {
+                setLearningPaths(learningPaths.filter(path => path.id !== pathId));
+            };
+
+            const dismissBreak = () => {
+                setShowBreakNotification(false);
+                setLastBreakCheck(Date.now());
+            };
+
+            const getNextSession = (path) => {
+                if (path.currentSession < path.sessions.length) {
+                    return path.sessions[path.currentSession];
+                }
+                return 'All sessions completed! 🎉';
+            };
+
+            const getTodayStats = () => {
+                const today = new Date().toDateString();
+                const todayTasks = dailyTasks.filter(t => t.date === today);
+                const completed = todayTasks.filter(t => t.completed).length;
+                const total = todayTasks.length;
+                const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+                
+                return { completed, total, percentage };
+            };
+
+            const priorityColors = {
+                high: darkMode ? 'border-red-500' : 'border-red-400',
+                medium: darkMode ? 'border-yellow-500' : 'border-yellow-400',
+                low: darkMode ? 'border-green-500' : 'border-green-400'
+            };
+
+            const bgClass = darkMode ? 'bg-gray-900 text-gray-100' : 'bg-gray-50 text-gray-900';
+            const cardClass = darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200';
+            const inputClass = darkMode ? 'bg-gray-700 border-gray-600 text-gray-100' : 'bg-white border-gray-300 text-gray-900';
+
+            return (
+                <div className={`min-h-screen ${bgClass} transition-colors duration-200`}>
+                    <header className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b px-6 py-4`}>
+                        <div className="max-w-7xl mx-auto flex items-center justify-between">
+                            <h1 className="text-2xl font-bold">Focus & Learn</h1>
+                            <div className="flex items-center gap-4">
+                                <button
+                                    onClick={() => setActiveView('planner')}
+                                    className={`px-4 py-2 rounded-lg flex items-center gap-2 ${activeView === 'planner' ? (darkMode ? 'bg-blue-600' : 'bg-blue-500 text-white') : ''}`}
+                                >
+                                    <Calendar size={18} />
+                                    Planner
+                                </button>
+                                <button
+                                    onClick={() => setActiveView('paths')}
+                                    className={`px-4 py-2 rounded-lg flex items-center gap-2 ${activeView === 'paths' ? (darkMode ? 'bg-blue-600' : 'bg-blue-500 text-white') : ''}`}
+                                >
+                                    <Target size={18} />
+                                    Learning Paths
+                                </button>
+                                <button
+                                    onClick={() => setActiveView('progress')}
+                                    className={`px-4 py-2 rounded-lg flex items-center gap-2 ${activeView === 'progress' ? (darkMode ? 'bg-blue-600' : 'bg-blue-500 text-white') : ''}`}
+                                >
+                                    <TrendingUp size={18} />
+                                    Progress
+                                </button>
+                                <button
+                                    onClick={() => setDarkMode(!darkMode)}
+                                    className={`p-2 rounded-lg ${darkMode ? 'bg-gray-700' : 'bg-gray-100'}`}
+                                >
+                                    {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+
+                    {showBreakNotification && (
+                        <div className={`fixed top-20 right-6 ${darkMode ? 'bg-blue-600' : 'bg-blue-500'} text-white p-4 rounded-lg shadow-lg z-50 max-w-sm`}>
+                            <div className="flex items-start justify-between">
+                                <div>
+                                    <p className="font-semibold">Time for a break?</p>
+                                    <p className="text-sm mt-1">You've been working for a while. Consider taking a 10-minute break.</p>
+                                </div>
+                                <button onClick={dismissBreak} className="ml-4">
+                                    <X size={20} />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    <main className="max-w-7xl mx-auto px-6 py-8">
+                        {activeView === 'planner' && (
+                            <div>
+                                <div className="flex items-center justify-between mb-6">
+                                    <h2 className="text-xl font-semibold">Today's Schedule</h2>
+                                    <button
+                                        onClick={() => setShowTaskForm(!showTaskForm)}
+                                        className={`${darkMode ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-500 hover:bg-blue-600'} text-white px-4 py-2 rounded-lg flex items-center gap-2`}
+                                    >
+                                        <Plus size={18} />
+                                        Add Task
+                                    </button>
+                                </div>
+
+                                {showTaskForm && (
+                                    <div className={`${cardClass} border rounded-lg p-6 mb-6`}>
+                                        <h3 className="font-semibold mb-4">New Task</h3>
+                                        <div className="space-y-4">
+                                            <input
+                                                type="text"
+                                                placeholder="Task title"
+                                                value={newTask.title}
+                                                onChange={(e) => setNewTask({ ...newTask, title: e.target.value })}
+                                                className={`w-full px-4 py-2 rounded-lg border ${inputClass}`}
+                                            />
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <label className="block text-sm mb-2">Start Time</label>
+                                                    <input
+                                                        type="time"
+                                                        value={newTask.startTime}
+                                                        onChange={(e) => setNewTask({ ...newTask, startTime: e.target.value })}
+                                                        className={`w-full px-4 py-2 rounded-lg border ${inputClass}`}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm mb-2">End Time</label>
+                                                    <input
+                                                        type="time"
+                                                        value={newTask.endTime}
+                                                        onChange={(e) => setNewTask({ ...newTask, endTime: e.target.value })}
+                                                        className={`w-full px-4 py-2 rounded-lg border ${inputClass}`}
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm mb-2">Priority</label>
+                                                <select
+                                                    value={newTask.priority}
+                                                    onChange={(e) => setNewTask({ ...newTask, priority: e.target.value })}
+                                                    className={`w-full px-4 py-2 rounded-lg border ${inputClass}`}
+                                                >
+                                                    <option value="high">High</option>
+                                                    <option value="medium">Medium</option>
+                                                    <option value="low">Low</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm mb-2">Type</label>
+                                                <select
+                                                    value={newTask.type}
+                                                    onChange={(e) => setNewTask({ ...newTask, type: e.target.value })}
+                                                    className={`w-full px-4 py-2 rounded-lg border ${inputClass}`}
+                                                >
+                                                    <option value="task">Regular Task</option>
+                                                    <option value="learning">Learning Session</option>
+                                                    <option value="break">Break</option>
+                                                </select>
+                                            </div>
+                                            {newTask.type === 'learning' && (
+                                                <div>
+                                                    <label className="block text-sm mb-2">Learning Path</label>
+                                                    <select
+                                                        value={newTask.pathId || ''}
+                                                        onChange={(e) => setNewTask({ ...newTask, pathId: parseInt(e.target.value) })}
+                                                        className={`w-full px-4 py-2 rounded-lg border ${inputClass}`}
+                                                    >
+                                                        <option value="">Select a path</option>
+                                                        {learningPaths.map(path => (
+                                                            <option key={path.id} value={path.id}>{path.name}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                            )}
+                                            <div className="flex gap-2">
+                                                <button
+                                                    onClick={addTask}
+                                                    className={`${darkMode ? 'bg-green-600 hover:bg-green-700' : 'bg-green-500 hover:bg-green-600'} text-white px-4 py-2 rounded-lg flex-1`}
+                                                >
+                                                    Add Task
+                                                </button>
+                                                <button
+                                                    onClick={() => setShowTaskForm(false)}
+                                                    className={`${darkMode ? 'bg-gray-700' : 'bg-gray-200'} px-4 py-2 rounded-lg`}
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="grid gap-6 md:grid-cols-2">
+                                    {learningPaths.map(path => (
+                                        <div key={path.id} className={`${cardClass} border rounded-lg p-6`}>
+                                            <div className="flex items-start justify-between mb-4">
+                                                <div>
+                                                    <h3 className="font-semibold text-lg">{path.name}</h3>
+                                                    <p className="text-sm opacity-70 mt-1">
+                                                        Session {path.currentSession + 1} of {path.sessions.length}
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    onClick={() => deletePath(path.id)}
+                                                    className="p-2 hover:bg-red-500 hover:bg-opacity-20 rounded"
+                                                >
+                                                    <Trash2 size={18} className="text-red-500" />
+                                                </button>
+                                            </div>
+                                            
+                                            <div className={`${darkMode ? 'bg-gray-700' : 'bg-gray-100'} rounded-lg p-4 mb-4`}>
+                                                <p className="text-sm opacity-70 mb-1">Next Session:</p>
+                                                <p className="font-medium">{getNextSession(path)}</p>
+                                            </div>
+
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <p className="text-sm opacity-70">Current Streak</p>
+                                                    <p className="text-2xl font-bold">{path.streak} days 🔥</p>
+                                                </div>
+                                                <div className="text-right">
+                                                    <p className="text-sm opacity-70">Progress</p>
+                                                    <p className="text-2xl font-bold">
+                                                        {Math.round((path.completedSessions.length / path.sessions.length) * 100)}%
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {learningPaths.length === 0 && (
+                                        <div className={`${cardClass} border rounded-lg p-8 text-center opacity-50 md:col-span-2`}>
+                                            <p>No learning paths yet. Create one to start building your learning habit!</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeView === 'progress' && (
+                            <div>
+                                <h2 className="text-xl font-semibold mb-6">Your Progress</h2>
+                                
+                                <div className="grid gap-6 md:grid-cols-3 mb-8">
+                                    <div className={`${cardClass} border rounded-lg p-6`}>
+                                        <p className="text-sm opacity-70 mb-2">Today's Completion</p>
+                                        <p className="text-4xl font-bold">{getTodayStats().percentage}%</p>
+                                        <p className="text-sm mt-2 opacity-70">
+                                            {getTodayStats().completed} of {getTodayStats().total} tasks completed
+                                        </p>
+                                    </div>
+                                    
+                                    <div className={`${cardClass} border rounded-lg p-6`}>
+                                        <p className="text-sm opacity-70 mb-2">Active Learning Paths</p>
+                                        <p className="text-4xl font-bold">{learningPaths.length}</p>
+                                        <p className="text-sm mt-2 opacity-70">
+                                            {learningPaths.filter(p => p.currentSession < p.sessions.length).length} in progress
+                                        </p>
+                                    </div>
+                                    
+                                    <div className={`${cardClass} border rounded-lg p-6`}>
+                                        <p className="text-sm opacity-70 mb-2">Best Streak</p>
+                                        <p className="text-4xl font-bold">
+                                            {learningPaths.length > 0 ? Math.max(...learningPaths.map(p => p.streak)) : 0} 🔥
+                                        </p>
+                                        <p className="text-sm mt-2 opacity-70">Days</p>
+                                    </div>
+                                </div>
+
+                                <div className={`${cardClass} border rounded-lg p-6`}>
+                                    <h3 className="font-semibold mb-4">Learning Path Details</h3>
+                                    <div className="space-y-4">
+                                        {learningPaths.map(path => (
+                                            <div key={path.id} className={`${darkMode ? 'bg-gray-700' : 'bg-gray-100'} rounded-lg p-4`}>
+                                                <div className="flex items-center justify-between mb-3">
+                                                    <p className="font-medium">{path.name}</p>
+                                                    <p className="text-sm opacity-70">{path.streak} day streak</p>
+                                                </div>
+                                                <div className="w-full bg-gray-300 dark:bg-gray-600 rounded-full h-2">
+                                                    <div
+                                                        className={`${darkMode ? 'bg-blue-500' : 'bg-blue-600'} h-2 rounded-full transition-all duration-300`}
+                                                        style={{ width: `${(path.completedSessions.length / path.sessions.length) * 100}%` }}
+                                                    />
+                                                </div>
+                                                <p className="text-sm opacity-70 mt-2">
+                                                    {path.completedSessions.length} of {path.sessions.length} sessions completed
+                                                </p>
+                                            </div>
+                                        ))}
+                                        {learningPaths.length === 0 && (
+                                            <p className="text-center opacity-50 py-8">
+                                                No learning paths to display. Create your first path to see progress here!
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<DayPlanner />, document.getElementById('root'));
+    </script>
+</body>
+</html>Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="space-y-3">
+                                    {dailyTasks
+                                        .filter(task => task.date === new Date().toDateString())
+                                        .sort((a, b) => a.startTime.localeCompare(b.startTime))
+                                        .map(task => (
+                                            <div
+                                                key={task.id}
+                                                className={`${cardClass} border-l-4 ${priorityColors[task.priority]} rounded-lg p-4 flex items-center justify-between`}
+                                            >
+                                                <div className="flex items-center gap-4 flex-1">
+                                                    <button
+                                                        onClick={() => toggleTaskComplete(task.id)}
+                                                        className={`w-6 h-6 rounded border-2 flex items-center justify-center ${
+                                                            task.completed
+                                                                ? darkMode ? 'bg-green-600 border-green-600' : 'bg-green-500 border-green-500'
+                                                                : darkMode ? 'border-gray-600' : 'border-gray-300'
+                                                        }`}
+                                                    >
+                                                        {task.completed && <Check size={16} className="text-white" />}
+                                                    </button>
+                                                    <div className="flex-1">
+                                                        <div className="flex items-center gap-3">
+                                                            <p className={`font-medium ${task.completed ? 'line-through opacity-50' : ''}`}>
+                                                                {task.title}
+                                                            </p>
+                                                            <span className={`text-xs px-2 py-1 rounded ${
+                                                                task.type === 'learning' 
+                                                                    ? darkMode ? 'bg-purple-900 text-purple-200' : 'bg-purple-100 text-purple-800'
+                                                                    : task.type === 'break'
+                                                                    ? darkMode ? 'bg-blue-900 text-blue-200' : 'bg-blue-100 text-blue-800'
+                                                                    : darkMode ? 'bg-gray-700' : 'bg-gray-200'
+                                                            }`}>
+                                                                {task.type}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-sm opacity-70 mt-1">
+                                                            {new Date(`2000-01-01T${task.startTime}`).toLocaleTimeString('en-US', { 
+                                                                hour: 'numeric', 
+                                                                minute: '2-digit',
+                                                                hour12: true 
+                                                            })} - {new Date(`2000-01-01T${task.endTime}`).toLocaleTimeString('en-US', { 
+                                                                hour: 'numeric', 
+                                                                minute: '2-digit',
+                                                                hour12: true 
+                                                            })}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    onClick={() => deleteTask(task.id)}
+                                                    className="p-2 hover:bg-red-500 hover:bg-opacity-20 rounded"
+                                                >
+                                                    <Trash2 size={18} className="text-red-500" />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    {dailyTasks.filter(task => task.date === new Date().toDateString()).length === 0 && (
+                                        <div className={`${cardClass} border rounded-lg p-8 text-center opacity-50`}>
+                                            <p>No tasks scheduled for today. Click "Add Task" to get started!</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeView === 'paths' && (
+                            <div>
+                                <div className="flex items-center justify-between mb-6">
+                                    <h2 className="text-xl font-semibold">Learning Paths</h2>
+                                    <button
+                                        onClick={() => setShowPathForm(!showPathForm)}
+                                        className={`${darkMode ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-500 hover:bg-blue-600'} text-white px-4 py-2 rounded-lg flex items-center gap-2`}
+                                    >
+                                        <Plus size={18} />
+                                        New Learning Path
+                                    </button>
+                                </div>
+
+                                {showPathForm && (
+                                    <div className={`${cardClass} border rounded-lg p-6 mb-6`}>
+                                        <h3 className="font-semibold mb-4">Create Learning Path</h3>
+                                        <div className="space-y-4">
+                                            <input
+                                                type="text"
+                                                placeholder="Learning path name (e.g., Learn Java)"
+                                                value={newPath.name}
+                                                onChange={(e) => setNewPath({ ...newPath, name: e.target.value })}
+                                                className={`w-full px-4 py-2 rounded-lg border ${inputClass}`}
+                                            />
+                                            <div>
+                                                <label className="block text-sm mb-2">Add Sessions</label>
+                                                <div className="flex gap-2">
+                                                    <input
+                                                        type="text"
+                                                        placeholder="Session title (e.g., Day 1: Variables)"
+                                                        value={newSession}
+                                                        onChange={(e) => setNewSession(e.target.value)}
+                                                        onKeyPress={(e) => e.key === 'Enter' && addSessionToNewPath()}
+                                                        className={`flex-1 px-4 py-2 rounded-lg border ${inputClass}`}
+                                                    />
+                                                    <button
+                                                        onClick={addSessionToNewPath}
+                                                        className={`${darkMode ? 'bg-gray-700' : 'bg-gray-200'} px-4 py-2 rounded-lg`}
+                                                    >
+                                                        Add
+                                                    </button>
+                                                </div>
+                                                {newPath.sessions.length > 0 && (
+                                                    <div className="mt-3 space-y-2">
+                                                        {newPath.sessions.map((session, idx) => (
+                                                            <div key={idx} className={`${darkMode ? 'bg-gray-700' : 'bg-gray-100'} px-3 py-2 rounded`}>
+                                                                {session}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="flex gap-2">
+                                                <button
+                                                    onClick={addLearningPath}
+                                                    className={`${darkMode ? 'bg-green-600 hover:bg-green-700' : 'bg-green-500 hover:bg-green-600'} text-white px-4 py-2 rounded-lg flex-1`}
+                                                >
+                                                    Create Path
+                                                </button>
+                                                <button
+                                                    onClick={() => {
+                                                        setShowPathForm(false);
+                                                        setNewPath({ name: '', sessions: [] });
+                                                        setNewSession('');
+                                                    }}
+                                                    className={`${darkMode ? 'bg-gray-700' : 'bg-gray-200'} px-4 py-2 rounded-lg`}
+                                                >
